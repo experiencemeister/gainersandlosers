@@ -1,0 +1,49 @@
+:root {
+  --bg: #f5f4f1;
+  --panel: #ffffff;
+  --text: #2c2a33;
+  --muted: #6f6a7a;
+  --border: #e2e0e6;
+  --accent: #1f6f4a;
+  --pos: #1f6f4a;
+  --neg: #b3362c;
+  --warn-bg: #fdf3e3;
+  --pursue: #1f6f4a;
+  --offer: #b07714;
+  --pass: #b3362c;
+  --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17161b;
+    --panel: #201f26;
+    --text: #e8e6ee;
+    --muted: #9b96a8;
+    --border: #37343f;
+    --accent: #4dbd85;
+    --pos: #4dbd85;
+    --neg: #e5766c;
+    --warn-bg: #38301f;
+    --pursue: #2c8a5e;
+    --offer: #c98a1f;
+    --pass: #c04a3f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}

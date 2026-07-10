@@ -1,0 +1,292 @@
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.tagline {
+  margin: 4px 0 20px;
+  color: var(--muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(340px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+section h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+.field-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-input input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.suffix {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.toggle-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+button.toggle,
+button.small {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button.toggle.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.small.danger {
+  color: var(--neg);
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.derived {
+  align-self: end;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+
+.warn {
+  background: var(--warn-bg);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* Tables */
+
+.comp-table,
+.num-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.comp-table th,
+.num-table th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
+.comp-table td,
+.num-table td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--border);
+}
+
+.comp-table input {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+}
+
+.num-table td:last-child,
+.num-table td:nth-child(2),
+.num-table td:nth-child(3) {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.num-table td:first-child {
+  text-align: left;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.num-table tr.total td {
+  border-top: 2px solid var(--text);
+  font-weight: 700;
+}
+
+.pos {
+  color: var(--pos);
+}
+
+.neg {
+  color: var(--neg);
+}
+
+/* Verdict card */
+
+.verdict-card {
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  color: #fff;
+}
+
+.verdict-pursue {
+  background: var(--pursue);
+}
+
+.verdict-offer {
+  background: var(--offer);
+}
+
+.verdict-pass {
+  background: var(--pass);
+}
+
+.verdict-kind {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.verdict-address {
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.verdict-reasons {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.verdict-reasons li {
+  margin-bottom: 2px;
+}
+
+.key-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 500px) {
+  .key-numbers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.key-numbers > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.kn-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+}
+
+.kn-value {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Plan B */
+
+.planb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.planb.ok {
+  background: color-mix(in srgb, var(--pos) 12%, transparent);
+  border: 1px solid var(--pos);
+}
+
+.planb.bad {
+  background: color-mix(in srgb, var(--neg) 12%, transparent);
+  border: 1px solid var(--neg);
+}
+
+.footnote {
+  font-size: 12px;
+  color: var(--muted);
+}
