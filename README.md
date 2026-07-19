@@ -1,40 +1,88 @@
-# Deal Analyzer — Triple Threat Flip
+# Household Manager — Phase 0: the Skylight Watcher
 
-Phase 0 of the Triple Threat Flip system: a single-screen flip calculator with a
-go/no-go verdict card. Columbus, OH market. One user, no auth, no backend —
-inputs persist in `localStorage`.
+A household operating layer for Thomas + Lauren that removes the mental load of
+family logistics. **North star: zero forgotten Skylight calendar items.**
+
+Phase 0 is deliberately small — three cron jobs on the existing Mac mini / Donna
+stack that text both spouses via iMessage. No new app, no dashboard, no agent
+for Lauren to talk to. Her one requirement: *"look at the Skylight calendar and
+don't forget things."* That's this.
 
 ## What it does
 
-- **ARV** — enter it manually (realtor-validated) or derive it from 3-5 comps
-  (adjusted $/sqft average × subject sqft, minus a 3-5% conservatism haircut).
-- **70% Rule** — `MAO = ARV × 0.70 − rehab (incl. contingency)`.
-- **P&L waterfall** — purchase, rehab + contingency, closing both sides, hard
-  money points + interest (purchase loan for the full hold, rehab draws at half
-  the hold), holding, buyer-agent commission → net profit pool.
-- **4-way split** — Operator 40 / Realtor 15 / GC 20 / Capital 25 by default,
-  editable per deal, with cash-on-cash for the partners with money in.
-- **Plan B check** — DSCR rental fallback: refi at LTV, 30-yr P&I + tax/ins vs
-  market rent → "Rentable fallback: YES/NO".
-- **Verdict** — `PURSUE` (asking ≤ MAO), `OFFER AT $X` (offer at MAO, rounded
-  to $1K), or `PASS` (MAO ≤ 0 or profit pool under the minimum threshold).
+Three jobs, each capped at 5 lines so it's scannable on a lock screen:
 
-The math lives in `src/lib/dealMath.ts` as pure functions with a test suite
-anchored to the framework doc's sample deal ($260K ARV / $135K buy / $45K rehab
-→ $137K MAO, ~$50K pool).
+- **Cron A — Morning brief (6:00 AM).** Today's Skylight events + each spouse's
+  Google Calendar summary + who's on point for drop-off/pickup + tonight's
+  dinner if planned.
+- **Cron B — Evening look-ahead (8:30 PM).** Tomorrow + the next 72 hours from
+  Skylight; anything added that day is called out explicitly as `NEW:`.
+- **Cron C — Forget-proofing (7:00 AM).** Any event with prep implications —
+  birthday party → gift, spirit day → outfit, permission form → sign & return —
+  gets a T-3 and T-1 nudge (forms also get T-7). Keyword heuristic today,
+  pluggable for Claude classification later.
+
+Both adults get the **same** brief — equal visibility is a hard constraint.
+
+## Example output
+
+```
+☀️ Sat Jul 19
+📅 8:30a Summer camp (2) • 5:30p Soccer (Ava)
+Thomas: 9a Investor call, 2p Warehouse walkthrough
+Lauren: On call — nights
+🚗 On point: Thomas • 🍽️ Dinner: sheet-pan tacos
+```
+
+```
+🔔 Prep heads-up
+T-1 Field trip permission form (TOMORROW) → sign & return the form
+T-3 Mia's birthday party (in 3d) → buy a gift
+T-3 Spirit day: crazy hair (in 3d) → lay out an outfit
+```
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # local dev server
-npm test           # vitest suite for the deal math
-npm run build      # production build to dist/
+npm run demo              # all three jobs against a fixture household — see exactly what gets texted
+npm test                  # vitest: pure-logic + integration suite
+npm run typecheck         # tsc
+npm run brief:morning     # run one job (dry-runs to stdout unless HM_IMESSAGE_CMD is set)
 ```
+
+Every entrypoint defaults to **fixtures + dry-run delivery**, so it's safe to run
+anywhere. Wiring the real Skylight/Google data and iMessage delivery on the Mac
+mini is two switches — see [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
+
+## How it's built
+
+Fragile integrations are quarantined behind adapters; the logic that decides
+*what to say* is pure and tested.
+
+```
+src/
+  core/          pure logic — classify, point-person, compose, diff, format, time
+  adapters/      Skylight + Google (defensive normalizers) + iMessage delivery
+  store/         snapshot file for NEW-detection across runs
+  jobs/          the three cron entrypoints (runMorningBrief, …)
+  fixtures.ts    deterministic sample household for demo + tests
+  runtime.ts     wires deps from env; fixtures + dry-run by default
+```
+
+The Skylight API is reverse-engineered and *will* drift, so its normalizer
+treats every field as optional and returns `null` (never throws) on bad data,
+and the client degrades to an empty list on failure — a thin brief beats a
+skipped one.
 
 ## Roadmap (not in this phase)
 
-Phase 1: sourcing engine (title-tool exports, MLS keyword monitor).
-Phase 2: pipeline CRM in Airtable. Phase 3: auto-comps + offer letters.
-Phase 0 stays a calculator with a verdict — no mobile app, no partner logins,
-no ML pricing, no multi-market.
+- **Phase 1** — ingest Lauren's residency call schedule (Amion/QGenda/ICS);
+  coverage-conflict engine that flags days with no adult on point 2–3 weeks out;
+  school-flyer photo/PDF intake → Skylight.
+- **Phase 2** — Sunday meal planning → Instacart shoppable list (official MCP);
+  staples replenishment prediction.
+- **Phase 3+** — standalone app, chore/reward automation, RSVP tracking,
+  date-night finder, maintenance cadences.
+
+Phase 0 stays exactly this: a watcher that texts. Nothing else.

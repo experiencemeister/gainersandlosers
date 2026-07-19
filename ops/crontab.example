@@ -1,0 +1,19 @@
+# Household Manager — Phase 0 cron jobs (Mac mini / Donna stack)
+# Times are in the machine's local timezone (set the Mac to America/New_York).
+# Install with:  crontab ops/crontab.example
+#
+# Each job loads .env, then runs one entrypoint. Adjust REPO to the checkout path.
+# `npm run` is avoided in cron for a tighter PATH; call tsx directly.
+
+REPO=/Users/thomas/household-manager
+NODE_BIN=/usr/local/bin
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# Cron A — Morning household brief, 6:00 AM daily
+0 6 * * *  cd $REPO && set -a && . ./.env && set +a && npx tsx src/jobs/morningBrief.ts     >> logs/morning.log 2>&1
+
+# Cron B — Evening look-ahead, 8:30 PM daily
+30 20 * * *  cd $REPO && set -a && . ./.env && set +a && npx tsx src/jobs/eveningLookahead.ts >> logs/evening.log 2>&1
+
+# Cron C — Forget-proofing nudges, 7:00 AM daily (after the brief lands)
+0 7 * * *  cd $REPO && set -a && . ./.env && set +a && npx tsx src/jobs/forgetProof.ts        >> logs/forgetproof.log 2>&1

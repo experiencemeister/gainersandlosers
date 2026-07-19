@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Runtime state + secrets
+.env
+data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
