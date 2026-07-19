@@ -5,7 +5,7 @@ import type {
   Person,
   PointOfContact,
 } from "../types.ts";
-import { dayLabel, eventDayKey, daysBetweenKeys, compactTime, weekdayShort } from "./time.ts";
+import { dayLabel, eventDayKey, daysBetweenKeys, compactTime, weekdayShort, monthDay } from "./time.ts";
 import { makeBrief, truncate as clip } from "./format.ts";
 
 /**
@@ -132,8 +132,14 @@ export function composeEveningLookahead(ctx: EveningContext): Brief {
   if (dayKeys.length === 0) lines.push("Nothing on the Skylight for the next 3 days");
 
   if (newEvents.length > 0) {
+    // Weekday label within this week; explicit date beyond it (a bare "Tue"
+    // twelve days out would read as this coming Tuesday).
     const newSummary = newEvents
-      .map((e) => `${clip(e.title, 30)} (${weekdayShort(eventDayKey(e.start, tz), tz)})`)
+      .map((e) => {
+        const k = eventDayKey(e.start, tz);
+        const when = daysBetweenKeys(todayKey, k) <= 6 ? weekdayShort(k, tz) : monthDay(k, tz);
+        return `${clip(e.title, 30)} (${when})`;
+      })
       .join("; ");
     lines.push(`🆕 NEW: ${clip(newSummary, 90)}`);
   }

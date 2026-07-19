@@ -29,6 +29,12 @@ describe("classifyPrep", () => {
     expect(classifyPrep(ev("Snack day for class"))?.kind).toBe("food");
   });
 
+  it("routes library books to supply, not the form rule's 'due' keyword", () => {
+    const p = classifyPrep(ev("Library books due — return"));
+    expect(p?.kind).toBe("supply");
+    expect(p?.action).toMatch(/library/);
+  });
+
   it("is case-insensitive", () => {
     expect(classifyPrep(ev("BIRTHDAY BASH"))?.kind).toBe("gift");
   });

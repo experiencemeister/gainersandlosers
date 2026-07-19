@@ -46,3 +46,21 @@ export function recordSeen(snapshot: Snapshot, ids: string[], nowIso: string): S
   }
   return { firstSeen, updatedAt: nowIso };
 }
+
+/**
+ * Drop entries that are no longer being fetched (`keepIds`) AND were first seen
+ * before `beforeIso` — i.e. events long past. Keeps the snapshot file from
+ * growing forever while never forgetting a still-upcoming event (those are
+ * always in `keepIds`, so re-flagging a known event as NEW is impossible).
+ */
+export function pruneSnapshot(
+  snapshot: Snapshot,
+  keepIds: ReadonlySet<string>,
+  beforeIso: string,
+): Snapshot {
+  const firstSeen: Record<string, string> = {};
+  for (const [id, ts] of Object.entries(snapshot.firstSeen)) {
+    if (keepIds.has(id) || ts >= beforeIso) firstSeen[id] = ts;
+  }
+  return { firstSeen, updatedAt: snapshot.updatedAt };
+}

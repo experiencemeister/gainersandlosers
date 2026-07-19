@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadSnapshot, saveSnapshot, knownIds, recordSeen } from "./snapshot.ts";
+import { loadSnapshot, saveSnapshot, knownIds, recordSeen, pruneSnapshot } from "./snapshot.ts";
 import { detectNewEvents } from "../core/diff.ts";
 import type { HouseholdEvent } from "../types.ts";
 
@@ -46,6 +46,19 @@ describe("snapshot store", () => {
     snap = recordSeen(snap, ["a", "b"], "2026-07-20T00:00:00Z");
     expect(snap.firstSeen.a).toBe("2026-07-19T00:00:00Z");
     expect(snap.firstSeen.b).toBe("2026-07-20T00:00:00Z");
+  });
+
+  it("pruneSnapshot ages out past events but never a still-fetched id", () => {
+    const snap = {
+      firstSeen: {
+        old_gone: "2026-01-01T00:00:00Z", // long past, no longer fetched → drop
+        old_kept: "2026-01-01T00:00:00Z", // long past but still fetched → keep
+        recent: "2026-07-10T00:00:00Z", // recent, not fetched → keep (grace)
+      },
+      updatedAt: "x",
+    };
+    const pruned = pruneSnapshot(snap, new Set(["old_kept"]), "2026-05-01T00:00:00Z");
+    expect(Object.keys(pruned.firstSeen).sort()).toEqual(["old_kept", "recent"]);
   });
 
   it("recovers from a corrupt snapshot file without throwing", async () => {

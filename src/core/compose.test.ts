@@ -78,6 +78,12 @@ describe("composeEveningLookahead", () => {
     expect(brief.text.indexOf("Library due")).toBeLessThan(brief.text.indexOf("Mia's party"));
   });
 
+  it("labels far-out NEW events with an explicit date, not a bare weekday", () => {
+    const far = sky("f", "Dentist", "2026-07-31T10:00:00-04:00"); // 12 days out
+    const brief = composeEveningLookahead({ now: NOW, tz: TZ, upcoming: [], newEvents: [far], nameOf });
+    expect(brief.text).toMatch(/🆕 NEW: Dentist \(Jul 31\)/);
+  });
+
   it("says so when nothing is upcoming", () => {
     const brief = composeEveningLookahead({ now: NOW, tz: TZ, upcoming: [], newEvents: [], nameOf });
     expect(brief.text).toMatch(/Nothing on the Skylight/);

@@ -27,6 +27,11 @@ export function dayKey(date: Date, tz: string): string {
 
 /** The local day key of an event's start. */
 export function eventDayKey(startIso: string, tz: string): string {
+  // Date-only starts (Google all-day events, Skylight `date` fields) already
+  // ARE the local day. Running them through Date() would parse as UTC midnight
+  // — 8 PM the *previous* day in New York — and shift the event a day early.
+  const dateOnly = /^(\d{4}-\d{2}-\d{2})$/.exec(startIso);
+  if (dateOnly) return dateOnly[1];
   return dayKey(new Date(startIso), tz);
 }
 
@@ -40,6 +45,11 @@ export function dayLabel(date: Date, tz: string): string {
 /** Short weekday for a "YYYY-MM-DD" day key, e.g. "Sun". */
 export function weekdayShort(dayKeyStr: string, tz: string): string {
   return fmt(tz, { weekday: "short" }).format(new Date(dayKeyStr + "T12:00:00Z"));
+}
+
+/** "Jul 30" label for a "YYYY-MM-DD" day key — used when a weekday alone is ambiguous. */
+export function monthDay(dayKeyStr: string, tz: string): string {
+  return fmt(tz, { month: "short", day: "numeric" }).format(new Date(dayKeyStr + "T12:00:00Z"));
 }
 
 /** Time-of-day label, e.g. "3:30 PM". */

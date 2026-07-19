@@ -53,6 +53,14 @@ const RULES: Rule[] = [
     ],
   },
   {
+    // Before `form`: "Library books due" would otherwise hit the "due" keyword
+    // and be told to sign a form.
+    kind: "supply",
+    action: "round up the library books",
+    leadDays: [3, 1],
+    keywords: ["library book", "library day", "return book"],
+  },
+  {
     kind: "form",
     action: "sign & return the form",
     leadDays: [7, 3, 1],
