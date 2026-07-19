@@ -1,10 +1,12 @@
 import type { JobDeps } from "../runtime.ts";
 import { defaultDeps, isMain, windowIso } from "../runtime.ts";
 import { broadcast } from "../adapters/messenger.ts";
+import { loadCallSchedule } from "../adapters/callSchedule.ts";
 import { composeMorningBrief } from "../core/compose.ts";
+import { shiftUnavailability } from "../core/coverage.ts";
 import { resolvePointOfContact } from "../core/pointPerson.ts";
 import { eventDayKey } from "../core/time.ts";
-import type { Brief } from "../types.ts";
+import type { Brief, HouseholdEvent } from "../types.ts";
 
 /**
  * Cron job A — Morning household brief, 6:00 AM, both phones.
@@ -22,7 +24,26 @@ export async function runMorningBrief(deps: JobDeps): Promise<Brief> {
 
   const skylightToday = sky.filter((e) => eventDayKey(e.start, tz) === todayKey);
   const googleToday = gcal.filter((e) => eventDayKey(e.start, tz) === todayKey);
-  const poc = resolvePointOfContact(config, todayKey, gcal);
+
+  // Phase 1: if Lauren's ingested call schedule covers today, feed it into the
+  // point-person heuristic as a synthetic all-day block ("on call" matches the
+  // shared unavailability keywords). No schedule file → Phase 0 behavior.
+  const shifts = await loadCallSchedule(config.coverage.schedulePath);
+  const todayShift = shiftUnavailability(shifts, tz).get(todayKey);
+  const pocEvents: HouseholdEvent[] = todayShift
+    ? [
+        ...gcal,
+        {
+          id: `shift:${todayKey}`,
+          source: "google",
+          title: `On call — ${todayShift}`,
+          start: todayKey,
+          allDay: true,
+          owner: config.coverage.shiftOwnerId,
+        },
+      ]
+    : gcal;
+  const poc = resolvePointOfContact(config, todayKey, pocEvents);
 
   const brief = composeMorningBrief({
     now,

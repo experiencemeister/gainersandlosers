@@ -22,6 +22,17 @@ export interface HouseholdConfig {
     password: string;
     frameId: string;
   };
+  /** Phase 1 — coverage engine. */
+  coverage: {
+    /** Path to Lauren's call schedule (.ics export or Claude-parsed .json). */
+    schedulePath: string;
+    /** Whose schedule it is (person id). */
+    shiftOwnerId: string;
+    /** How many days ahead the weekly scan looks. */
+    horizonDays: number;
+    /** Optional sitter/grandparent name used in drafted texts. */
+    sitterName?: string;
+  };
 }
 
 function env(name: string, fallback = ""): string {
@@ -53,6 +64,12 @@ export function loadConfig(): HouseholdConfig {
       email: env("SKYLIGHT_EMAIL"),
       password: env("SKYLIGHT_PASSWORD"),
       frameId: env("SKYLIGHT_FRAME_ID"),
+    },
+    coverage: {
+      schedulePath: env("HM_CALL_SCHEDULE_PATH", "./data/lauren-schedule.ics"),
+      shiftOwnerId: env("HM_SHIFT_OWNER", "lauren"),
+      horizonDays: Number(env("HM_COVERAGE_HORIZON_DAYS", "21")) || 21,
+      sitterName: process.env.HM_SITTER_NAME,
     },
   };
 }

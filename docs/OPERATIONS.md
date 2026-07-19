@@ -10,9 +10,10 @@ is the whole UI.
 
 | Cron | When | What |
 |------|------|------|
-| A — morning brief | 6:00 AM | Today's Skylight events, each spouse's calendar, who's on point, tonight's dinner |
-| B — evening look-ahead | 8:30 PM | Tomorrow + next 72h; anything added today flagged `NEW:` |
-| C — forget-proofing | 7:00 AM | Prep nudges (gift / outfit / form / food / supply) at T-7 (forms), T-3, T-1 |
+| A — morning brief | 6:00 AM daily | Today's Skylight events, each spouse's calendar, who's on point, tonight's dinner |
+| B — evening look-ahead | 8:30 PM daily | Tomorrow + next 72h; anything newly added — however far out — flagged `NEW:` |
+| C — forget-proofing | 7:00 AM daily | Prep nudges (gift / outfit / form / food / supply) at T-7 (forms), T-3, T-1 |
+| D — coverage scan (Phase 1) | Sun 5:00 PM | Lauren's call shifts × Thomas's commitments × kid events, 21 days out; conflicts + sitter drafts |
 
 Every message is capped at 5 lines so it's scannable on a lock screen.
 
@@ -65,6 +66,32 @@ real event data (a live `EventProvider`) and real delivery (`HM_IMESSAGE_CMD`).
 
 4. `crontab ops/crontab.example` (edit `REPO` first).
 
+## Lauren's call schedule (Phase 1)
+
+The coverage engine reads `HM_CALL_SCHEDULE_PATH` (default
+`./data/lauren-schedule.ics`). Two supported formats, chosen by extension:
+
+- **`.ics`** — an Amion/QGenda calendar export or subscription feed saved to
+  that path. The built-in parser handles date-only and timed VEVENTs, line
+  folding, and escaped text. Times without an offset are treated as
+  hospital-local = household-local (both Columbus).
+- **`.json`** — the forwarded-PDF fallback: when a monthly schedule email/PDF
+  arrives, have Claude parse it into
+  `[{"date":"2026-07-30","label":"Call"}, {"start":"2026-08-02T17:00:00","end":"2026-08-03T08:00:00","label":"Nights"}]`
+  and save it to the same path (point `HM_CALL_SCHEDULE_PATH` at the `.json`).
+
+A missing file is fine — coverage runs on calendars alone. Conservatism is
+intentional: every day a shift *touches* counts as Lauren-out (post-call
+included). A false positive costs a glance at a text; a false negative costs a
+9 PM sitter scramble.
+
+The schedule also feeds Cron A: a shift covering today is injected into the
+point-person heuristic, so the morning brief hands drop-off to Thomas (or
+flags a gap) without Lauren maintaining her Google Calendar.
+
+Sitter drafts are sent to the approver (`HM_DEFAULT_POINT_PERSON`) only —
+the watcher **never texts a sitter directly**; a human forwards the draft.
+
 ## Defensiveness (why the Skylight API won't page you at 6 AM)
 
 Skylight's API is reverse-engineered and will drift. Guards:
@@ -83,10 +110,11 @@ Skylight's API is reverse-engineered and will drift. Guards:
   dinner/meal/supper (`findDinner` in `compose.ts`). If the MCP later exposes a
   real meal-plan source, add it as another `EventProvider` fetch and drop the
   keyword heuristic.
-- **Best source for Lauren's call schedule?** Phase 1. Phase 0 uses a cheap
-  proxy: an all-day "on call / nights" block on her Google Calendar marks her
-  unavailable for the coverage heuristic. The real Amion/QGenda/ICS ingest is
-  the first Phase 1 task.
+- **Best source for Lauren's call schedule?** Answered by supporting both: an
+  ICS export/feed if her program offers one (preferred — zero effort monthly),
+  else the forwarded-PDF → Claude-parsed JSON fallback. See "Lauren's call
+  schedule" above. An all-day "on call / nights" block on her Google Calendar
+  still works too (shared unavailability keywords).
 - **One shared identity or per-person texts?** Shared identity, personalized
   content — both adults get the same brief (equal visibility, a hard
   constraint). `broadcast()` sends the one composed brief to every adult.

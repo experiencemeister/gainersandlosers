@@ -80,7 +80,36 @@ export interface PointOfContact {
  * stays scannable on a lock screen. `text` is the joined rendering.
  */
 export interface Brief {
-  kind: "morning" | "evening" | "forgetproof";
+  kind: "morning" | "evening" | "forgetproof" | "coverage" | "sitter";
   lines: string[];
   text: string;
+}
+
+/**
+ * One shift from Lauren's residency schedule (Phase 1). Sourced from an ICS
+ * export (Amion/QGenda) or a Claude-parsed JSON file when only a forwarded
+ * PDF/email is available. `start`/`end` may be date-only ("YYYY-MM-DD") for
+ * all-day entries or floating local timestamps ("YYYY-MM-DDTHH:MM:SS") —
+ * hospital-local is household-local for us.
+ */
+export interface CallShift {
+  id: string;
+  /** Raw schedule label, e.g. "Call", "Nights", "MICU". */
+  label: string;
+  start: string;
+  end?: string;
+  allDay: boolean;
+}
+
+/** Coverage analysis for one future day (the Phase 1 conflict engine). */
+export interface DayCoverage {
+  dayKey: string;
+  /** Adults unavailable that day, with the human-readable reason. */
+  out: { personId: string; name: string; reason: string }[];
+  /** Adults with no known all-day commitment. */
+  available: Person[];
+  /** Skylight events that day — context for what the on-point adult must cover. */
+  kidEvents: HouseholdEvent[];
+  /** True when no adult is available: someone must be lined up. */
+  conflict: boolean;
 }

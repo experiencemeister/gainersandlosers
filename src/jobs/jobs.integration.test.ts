@@ -11,6 +11,9 @@ import { MAX_BRIEF_LINES } from "../core/format.ts";
 import { runMorningBrief } from "./morningBrief.ts";
 import { runEveningLookahead } from "./eveningLookahead.ts";
 import { runForgetProof } from "./forgetProof.ts";
+import { runCoverageScan } from "./coverageScan.ts";
+import { buildFixtureScheduleIcs } from "../fixtures.ts";
+import { writeFile } from "node:fs/promises";
 
 class CapturingMessenger implements Messenger {
   sent: { to: Person; brief: Brief }[] = [];
@@ -23,13 +26,17 @@ class CapturingMessenger implements Messenger {
 const NOW = new Date("2026-07-18T06:00:00-04:00");
 
 function makeDeps(messenger: Messenger): JobDeps {
-  const snapshotPath = join(mkdtempSync(join(tmpdir(), "hm-int-")), "snapshot.json");
+  const dir = mkdtempSync(join(tmpdir(), "hm-int-"));
+  const config = loadConfig();
+  // Point at a schedule path inside the temp dir; tests that need shifts write
+  // the fixture ICS there, everything else sees "no schedule file" (Phase 0).
+  config.coverage.schedulePath = join(dir, "lauren-schedule.ics");
   return defaultDeps({
     now: NOW,
-    config: loadConfig(),
+    config,
     provider: makeFixtureProvider(NOW),
     messenger,
-    snapshotPath,
+    snapshotPath: join(dir, "snapshot.json"),
     log: () => {},
   });
 }
@@ -74,5 +81,32 @@ describe("forget-proof job", () => {
     expect(brief).not.toBeNull();
     expect(brief!.text).toMatch(/Prep heads-up/);
     expect(messenger.sent).toHaveLength(2);
+  });
+});
+
+describe("coverage scan job (Phase 1)", () => {
+  it("finds the fixture conflict (Lauren on call × Thomas traveling) and drafts a sitter text", async () => {
+    const deps = makeDeps(messenger);
+    await writeFile(deps.config.coverage.schedulePath, buildFixtureScheduleIcs(NOW), "utf8");
+
+    const brief = await runCoverageScan(deps);
+    expect(brief.text).toMatch(/⚠️ .*no adult/);
+    expect(brief.text).toMatch(/Lauren: Call/);
+    expect(brief.text).toMatch(/Thomas: Travel/);
+
+    // Report goes to both adults; the sitter draft goes to the approver only.
+    const coverageRecipients = messenger.sent.filter((s) => s.brief.kind === "coverage");
+    const sitterDrafts = messenger.sent.filter((s) => s.brief.kind === "sitter");
+    expect(coverageRecipients).toHaveLength(2);
+    expect(sitterDrafts).toHaveLength(1);
+    expect(sitterDrafts[0].to.name).toBe("Thomas");
+    expect(sitterDrafts[0].brief.text).toMatch(/Science fair/);
+  });
+
+  it("sends the weekly all-clear when no schedule file exists", async () => {
+    // Without shifts, Thomas's travel day is covered by Lauren → no conflict.
+    const brief = await runCoverageScan(makeDeps(messenger));
+    expect(brief.text).toMatch(/✅/);
+    expect(messenger.sent.every((s) => s.brief.kind === "coverage")).toBe(true);
   });
 });

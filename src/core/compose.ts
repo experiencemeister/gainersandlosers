@@ -1,6 +1,7 @@
 import type {
   Brief,
   ClassifiedEvent,
+  DayCoverage,
   HouseholdEvent,
   Person,
   PointOfContact,
@@ -186,4 +187,49 @@ export function composeForgetProof(nudges: Nudge[]): Brief | null {
   if (nudges.length === 0) return null;
   const lines = ["🔔 Prep heads-up", ...nudges.map((n) => n.line)];
   return makeBrief("forgetproof", lines);
+}
+
+/**
+ * Cron job D (Phase 1) — the weekly coverage scan report. Always sent, even
+ * when clear: the all-clear is what builds trust that the watcher is watching.
+ */
+export function composeCoverageBrief(
+  conflicts: DayCoverage[],
+  horizonDays: number,
+  tz: string,
+): Brief {
+  const lines: string[] = [`🗓️ Coverage check — next ${horizonDays} days`];
+  if (conflicts.length === 0) {
+    lines.push("✅ Every day has an adult on point. Nothing to arrange.");
+    return makeBrief("coverage", lines);
+  }
+  for (const c of conflicts) {
+    const why = c.out.map((o) => `${o.name}: ${clip(o.reason, 20)}`).join("; ");
+    const kids = c.kidEvents.length > 0 ? ` — ${c.kidEvents.length} kid event(s)` : "";
+    lines.push(`⚠️ ${weekdayShort(c.dayKey, tz)} ${monthDay(c.dayKey, tz)}: no adult (${why})${kids}`);
+  }
+  lines.push("Sitter draft(s) follow — forward if they look right.");
+  return makeBrief("coverage", lines);
+}
+
+/**
+ * The auto-drafted babysitter/grandparent text for one conflict day. Sent to
+ * the approver only (not broadcast) — a human forwards it; the watcher never
+ * texts a sitter directly.
+ */
+export function composeSitterDraft(
+  conflict: DayCoverage,
+  tz: string,
+  nameOf: NameResolver,
+  sitterName?: string,
+): Brief {
+  const day = `${weekdayShort(conflict.dayKey, tz)} ${monthDay(conflict.dayKey, tz)}`;
+  const why = conflict.out.map((o) => `${o.name} is out (${clip(o.reason, 24)})`).join(" and ");
+  const kidBits = conflict.kidEvents
+    .map((e) => eventToken(e, tz, nameOf))
+    .join(", ");
+  const logistics = kidBits ? ` On the kids' schedule: ${kidBits}.` : "";
+  const greeting = sitterName ? `Hi ${sitterName}!` : "Hi!";
+  const body = `${greeting} Any chance you could cover the kids on ${day}? ${why}.${logistics} Thank you so much!`;
+  return makeBrief("sitter", [`📝 Sitter draft for ${day} — forward if good:`, `"${clip(body, 300)}"`]);
 }

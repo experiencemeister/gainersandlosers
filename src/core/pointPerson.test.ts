@@ -12,6 +12,7 @@ const config: HouseholdConfig = {
   kids: [],
   defaultPointPersonId: "thomas",
   skylight: { email: "", password: "", frameId: "" },
+  coverage: { schedulePath: "/nope/none.ics", shiftOwnerId: "lauren", horizonDays: 21 },
 };
 
 const TODAY = "2026-07-19";

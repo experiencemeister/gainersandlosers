@@ -8,6 +8,7 @@
     "brief:morning": "tsx src/jobs/morningBrief.ts",
     "brief:evening": "tsx src/jobs/eveningLookahead.ts",
     "brief:forgetproof": "tsx src/jobs/forgetProof.ts",
+    "coverage:scan": "tsx src/jobs/coverageScan.ts",
     "demo": "tsx src/demo.ts",
     "test": "vitest run",
     "typecheck": "tsc -b",
